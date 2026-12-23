@@ -15,7 +15,7 @@
  */
 window.SHOP = {
   name: "My Store",
-  whatsapp: "2348000000000",
+  whatsapp: "2349016587710",
   currency: "NGN",
   products: [
     { sku: "JOLLOF-01", name: "Jollof Rice and Chicken", price: 3500, image: "" },
