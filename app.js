@@ -223,9 +223,27 @@
   render();
   route();
 
+  // Report every product on this website to Dasenter, not only the ones a visitor opens,
+  // so they all appear under "Detected from your website". Products Dasenter already has
+  // are skipped, and each browser reports a product only once (the key's event limit is shared by all visitors).
+  var REPORTED_KEY = 'dasenter-reported';
+  function reportAll(knownSkus) {
+    if (!window.Dasenter || !window.Dasenter.trackProduct) return;
+    var reported = [];
+    try { reported = JSON.parse(localStorage.getItem(REPORTED_KEY)) || []; } catch (e) { reported = []; }
+    (SHOP.products || []).forEach(function (raw) {
+      var p = products.find(function (x) { return raw && x.sku === String(raw.sku); });
+      if (!p || knownSkus.indexOf(p.sku) !== -1 || reported.indexOf(p.sku) !== -1) return;
+      window.Dasenter.trackProduct({ sku: p.sku, name: p.name, price: p.price, currency: p.currency, imageUrl: imageUrl(p.image) || undefined });
+      reported.push(p.sku);
+    });
+    try { localStorage.setItem(REPORTED_KEY, JSON.stringify(reported.slice(-500))); } catch (e) { /* private mode: fine */ }
+  }
+
   // Products you confirmed in Dasenter: show Dasenter's price and stock for the same sku.
   if (window.Dasenter && window.Dasenter.getProducts) {
     window.Dasenter.getProducts().then(function (live) {
+      reportAll((live || []).map(function (item) { return item && String(item.sku); }));
       (live || []).forEach(function (item) {
         if (!item || !item.sku) return;
         var p = products.find(function (x) { return x.sku === String(item.sku); });
@@ -242,6 +260,8 @@
       });
       render();
       if ($('product-dialog').open) route(null, true);
-    });
+    }, function () { reportAll([]); });
+  } else {
+    reportAll([]);
   }
 })();
