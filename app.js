@@ -5,7 +5,8 @@
  *   Step 3    every product page calls Dasenter.trackProduct({ sku, name, price, currency, imageUrl })
  *   Step 4    those products appear in Dasenter under "Detected from your website"
  * Products come from products.js. Once you confirm a product in Dasenter, its
- * Dasenter price and stock are shown instead (Dasenter.getProducts()).
+ * Dasenter price and stock are shown instead (Dasenter.getProducts()),
+ * and products added in the Dasenter app are shown even if they are not listed here.
  * Orders are sent to the shop on WhatsApp.
  * Product text is always put on the page as text (never as HTML).
  */
@@ -226,8 +227,14 @@
   if (window.Dasenter && window.Dasenter.getProducts) {
     window.Dasenter.getProducts().then(function (live) {
       (live || []).forEach(function (item) {
-        var p = products.find(function (x) { return x.sku === item.sku; });
-        if (!p) return;
+        if (!item || !item.sku) return;
+        var p = products.find(function (x) { return x.sku === String(item.sku); });
+        if (!p) {
+          // A product added in the Dasenter app that is not in products.js: show it too.
+          if (!item.name) return;
+          p = { sku: String(item.sku), name: String(item.name), price: 0, currency: SHOP.currency || 'NGN', image: '', quantity: null };
+          products.push(p);
+        }
         if (typeof item.price === 'number') p.price = item.price;
         if (item.currency) p.currency = item.currency;
         if (typeof item.quantity === 'number') p.quantity = item.quantity;
